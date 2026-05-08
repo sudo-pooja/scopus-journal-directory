@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Journal Directory</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f4f6f9;
+    color: #1a1a2e;
+    min-height: 100vh;
+  }
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  header {
+    background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+    color: #fff;
+    padding: 2.5rem 2rem 2rem;
+    text-align: center;
+  }
+  header h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: 0.5px; }
+  header p  { margin-top: 0.5rem; font-size: 0.95rem; color: #a8c4e0; }
+
+  main {
+    max-width: 860px;
+    margin: 2rem auto;
+    padding: 0 1rem 3rem;
+  }
+
+  .count {
+    font-size: 0.85rem;
+    color: #5a6a7a;
+    margin-bottom: 1rem;
+    text-align: right;
+  }
+
+  /* Accordion */
+  .accordion { list-style: none; }
+
+  .accordion-item {
+    background: #fff;
+    border-radius: 8px;
+    margin-bottom: 0.6rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .accordion-item:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.12); }
+
+  .accordion-header {
+    display: flex;
+    align-items: flex-start;
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    gap: 0.6rem;
+    user-select: none;
+    border-left: 4px solid transparent;
+    transition: border-color 0.2s, background 0.15s;
+  }
+  .accordion-header:hover   { background: #f8f9fc; }
+  .accordion-item.open .accordion-header {
+    border-left-color: #0f3460;
+    background: #f0f5ff;
+  }
+
+  .chevron {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    color: #6b7c93;
+    transition: transform 0.25s;
+  }
+  .accordion-item.open .chevron { transform: rotate(90deg); }
+
+  /* Mobile-first: name + badges stacked vertically */
+  .header-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .journal-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #0f3460;
+    line-height: 1.35;
+    word-break: break-word;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .accordion-header:hover .journal-name {
+    color: #1a5fa8;
+    border-bottom-color: #1a5fa8;
+  }
+  .accordion-item.open .journal-name {
+    color: #0f3460;
+    border-bottom-color: #0f3460;
+  }
+
+  .header-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  /* On wider screens: put badges inline to the right */
+  @media (min-width: 560px) {
+    .accordion-header { align-items: center; }
+    .header-content   { flex-direction: row; align-items: center; justify-content: space-between; }
+    .journal-name     { flex: 1; margin-right: 0.75rem; word-break: normal; }
+    .header-badges    { flex-shrink: 0; }
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-cs05 { background: #e8eaed; color: #4a5568; }
+  .badge-cs06 { background: #dbeafe; color: #1d4ed8; }
+  .badge-cs08 { background: #d1fae5; color: #065f46; }
+
+
+  /* Expanded body */
+  .accordion-body {
+    max-height: 0;
+    overflow: hidden;
+    padding: 0 1.2rem 0 2.8rem;
+    transition: max-height 0.35s ease, padding 0.25s ease;
+  }
+  .accordion-item.open .accordion-body {
+    max-height: 600px;
+    padding: 0 1.2rem 1.2rem 2.8rem;
+  }
+
+  /* Staggered fade-up for list items */
+  .accordion-item {
+    opacity: 0;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 0.45rem 0.65rem;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+  .detail-label { color: #6b7c93; font-weight: 500; }
+  .detail-value { color: #1a1a2e; }
+
+  @media (min-width: 480px) {
+    .detail-grid { grid-template-columns: 110px 1fr; }
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .tag {
+    background: #eef2ff;
+    color: #3730a3;
+    border-radius: 4px;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .submit-btn {
+    display: inline-block;
+    margin-top: 0.9rem;
+    padding: 0.5rem 1.2rem;
+    background: #0f3460;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .submit-btn:hover { background: #1a4a80; }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    margin-top: 0.9rem;
+  }
+  .btn-row .submit-btn { margin-top: 0; }
+
+  .cost-btn {
+    display: inline-block;
+    padding: 0.5rem 1.2rem;
+    background: transparent;
+    color: #0f3460;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 2px solid #0f3460;
+    transition: background 0.15s, color 0.15s;
+  }
+  .cost-btn:hover { background: #0f3460; color: #fff; }
+
+  .issn-line {
+    font-size: 0.82rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .issn-line span {
+    color: #4a5568;
+    font-weight: 500;
+  }
+  .issn-line span strong {
+    color: #0f3460;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  footer {
+    padding: 2rem 1.5rem;
+    margin-top: 2rem;
+    border-top: 1px solid #e2e8f0;
+  }
+  .footer-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    text-align: center;
+  }
+  .footer-link {
+    font-size: 0.85rem;
+    color: #0f3460;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 2px solid #a8c4e0;
+    padding-bottom: 1px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .footer-link:hover {
+    color: #1a5fa8;
+    border-bottom-color: #1a5fa8;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Scopus Journal Directory</h1>
+  <p>CiteScore 0.5 - 0.8 &nbsp; | &nbsp; Coverage 1995 - 2026 &nbsp;</p>
+</header>
+
+<main>
+  <p class="count" id="count"></p>
+  <ul class="accordion" id="accordion"></ul>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <a href="https://www.scopus.com/sources.uri" target="_blank" rel="noopener noreferrer" class="footer-link">
+      View Journal Sources on Scopus &rarr;
+    </a>
+  </div>
+</footer>
+
+<script>
+const journals = [
+  {
+    name: "Visible Language",
+    submit_url: "https://journals.uc.edu/index.php/vl/about/submissions",
+    citescore_2024: 0.5,
+    coverage: "2019-2024",
+    publisher: "University of Cincinnati",
+    issn: "0022-2224",
+    e_issn: "2691-5529",
+    open_access: false,
+    subject_areas: ["Education","Computational Theory and Mathematics","Human-Computer Interaction","Software"]
+  },
+  {
+    name: "International Journal of Applied Systemic Studies",
+    submit_url: "https://www.inderscience.com/jhome.php?jcode=ijass",
+    subscription_cost_url: "https://www.inderscience.com/mobile/journal/inprice.php?jcode=ijass",
+    citescore_2024: 0.5,
+    coverage: "2007-2018, 2020, 2022-2025",
+    publisher: "Inderscience Publishers",
+    issn: "1751-0589",
+    e_issn: "1751-0597",
+    open_access: false,
+    subject_areas: ["Information Systems and Management","Control and Systems Engineering","Computer Science Applications"]
+  },
+  {
+    name: "Sistemi Intelligenti",
+    submit_url: "https://submission.rivisteweb.it/index.php/si/about/submissions",
+    citescore_2024: 0.5,
+    coverage: "1997-2025",
+    publisher: "Societa Editrice Il Mulino",
+    issn: "1120-9550",
+    e_issn: "1973-8226",
+    open_access: false,
+    subject_areas: ["Language and Linguistics","Artificial Intelligence","Cognitive Neuroscience","Experimental and Cognitive Psychology"]
+  },
+  {
+    name: "Jordan Journal of Electrical Engineering",
+    submit_url: "https://jjee.ttu.edu.jo",
+    citescore_2024: 0.5,
+    coverage: "2023-2025",
+    publisher: "Tafila Technical University",
+    issn: "2409-9600",
+    e_issn: "2409-9619",
+    open_access: false,
+    subject_areas: ["Signal Processing","Electrical and Electronic Engineering","Energy Engineering and Power Technology","Computer Vision and Pattern Recognition","Computer Networks and Communications","Control and Systems Engineering","Hardware and Architecture","Computer Graphics and Computer-Aided Design","Biomedical Engineering","Human-Computer Interaction"]
+  },
+  {
+    name: "International Journal of Automation and Smart Technology",
+    submit_url: "https://www.jausmt.org/index.php/jausmt/about/submissions",
+    citescore_2024: 0.5,
+    coverage: "2011-2026",
+    publisher: "Chinese Institute of Automation Engineers",
+    e_issn: "2223-9766",
+    open_access: true,
+    subject_areas: ["Artificial Intelligence","Signal Processing","Electrical and Electronic Engineering","Control and Systems Engineering","Hardware and Architecture","Human-Computer Interaction"]
+  },
+  {
+    name: "International Journal of Mobile Network Design and Innovation",
+    submit_url: "https://www.inderscience.com/jhome.php?jcode=IJMNDI",
+    citescore_2024: 0.6,
+    coverage: "2005-2007, 2009-2025",
+    publisher: "Inderscience Publishers",
+    issn: "1744-2869",
+    e_issn: "1744-2850",
+    open_access: false,
+    subject_areas: ["Artificial Intelligence","Computer Networks and Communications","Management Information Systems","Software"]
+  },
+  {
+    name: "NTT Technical Review",
+    submit_url: "https://www.ntt-review.jp/",
+    citescore_2024: 0.6,
+    coverage: "2003-2026",
+    publisher: "Nippon Telegraph and Telephone Corp.",
+    issn: "1348-3447",
+    open_access: false,
+    subject_areas: ["Electrical and Electronic Engineering","Computer Networks and Communications","Computer Science Applications"]
+  },
+  {
+    name: "Lecture Notes of TICMI",
+    submit_url: "https://www.viam.science.tsu.ge/others/ticmi/lnt/lecturen.htm",
+    citescore_2024: 0.6,
+    coverage: "2016-2017, 2019-2025",
+    publisher: "Tbilisi International Centre of Mathematics and Informatics (TICMI)",
+    issn: "1512-0511",
+    open_access: false,
+    subject_areas: ["Information Systems","General Mathematics","Applied Mathematics"]
+  },
+  {
+    name: "Machine Graphics and Vision",
+    submit_url: "https://mgv.sggw.edu.pl/about/submissions",
+    citescore_2024: 0.6,
+    coverage: "2004-2011, 2013-2014, 2016-2026",
+    publisher: "Institute of Information Technology, Warsaw University of Life Sciences - SGGW",
+    issn: "1230-0535",
+    e_issn: "2720-250X",
+    open_access: false,
+    subject_areas: ["Computer Vision and Pattern Recognition","Computer Graphics and Computer-Aided Design","Software"]
+  },
+  {
+    name: "Turkish Journal of Mathematics and Computer Science",
+    submit_url: "https://dergipark.org.tr/en/pub/tjmcs",
+    citescore_2024: 0.6,
+    coverage: "2020-2026",
+    publisher: "Association of Mathematicians (MATDER)",
+    e_issn: "2148-1830",
+    open_access: false,
+    subject_areas: ["General Mathematics","General Computer Science"]
+  },
+  {
+    name: "RAIRO - Theoretical Informatics and Applications",
+    submit_url: "https://ita.nestor-edp.org/",
+    citescore_2024: 0.8,
+    coverage: "1995-2026",
+    publisher: "EDP Sciences",
+    issn: "0988-3754",
+    e_issn: "1290-385X",
+    open_access: false,
+    subject_areas: ["General Mathematics","Computer Science Applications","Software"]
+  },
+  {
+    name: "International Journal of Web Engineering and Technology",
+    submit_url: "https://www.inderscience.com/jhome.php?jcode=ijwet",
+    citescore_2024: 0.8,
+    coverage: "2003-2025",
+    publisher: "Inderscience Publishers",
+    issn: "1476-1289",
+    e_issn: "1741-9212",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications","Information Systems","Hardware and Architecture"]
+  },
+  {
+    name: "Journal of Design Research",
+    submit_url: "https://www.inderscience.com/jhome.php?jcode=jdr",
+    citescore_2024: 0.8,
+    coverage: "2006-2025",
+    publisher: "Inderscience Publishers",
+    issn: "1748-3050",
+    e_issn: "1569-1551",
+    open_access: false,
+    subject_areas: ["Engineering","Computer Graphics and Computer-Aided Design"]
+  },
+  {
+    name: "Scientific and Technical Journal of Information Technologies, Mechanics and Optics",
+    submit_url: "https://ntv.ifmo.ru/en/stat/3/Form_of_submissions.htm",
+    citescore_2024: 0.8,
+    coverage: "2019-2026",
+    publisher: "ITMO University",
+    issn: "2226-1494",
+    e_issn: "2500-0373",
+    open_access: true,
+    subject_areas: ["Mechanical Engineering","Information Systems","Atomic and Molecular Physics and Optics","Computer Science Applications","Electronic, Optical and Magnetic Materials"]
+  }
+];
+
+function csBadgeClass(cs) {
+  if (cs >= 0.8) return 'badge-cs08';
+  if (cs >= 0.6) return 'badge-cs06';
+  return 'badge-cs05';
+}
+
+function buildAccordion() {
+  const list = document.getElementById('accordion');
+  document.getElementById('count').textContent = journals.length + ' journals';
+
+  journals.forEach((j, i) => {
+    const li = document.createElement('li');
+    li.className = 'accordion-item';
+
+    const issnParts = [];
+    if (j.issn)   issnParts.push(`<span>ISSN: <strong>${j.issn}</strong></span>`);
+    if (j.e_issn) issnParts.push(`<span>E-ISSN: <strong>${j.e_issn}</strong></span>`);
+
+    li.innerHTML = `
+      <div class="accordion-header" role="button" aria-expanded="false" tabindex="0">
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+        <div class="header-content">
+          <span class="journal-name">${j.name}</span>
+          <div class="header-badges">
+            <span class="badge ${csBadgeClass(j.citescore_2024)}">CiteScore ${j.citescore_2024}</span>
+          </div>
+        </div>
+      </div>
+      <div class="accordion-body">
+        <div class="detail-grid">
+          <span class="detail-label">Publisher</span>
+          <span class="detail-value">${j.publisher}</span>
+          <span class="detail-label">Coverage</span>
+          <span class="detail-value">${j.coverage}</span>
+          <span class="detail-label">Source Type</span>
+          <span class="detail-value">Journal</span>
+          ${issnParts.length ? `<span class="detail-label">Identifiers</span><span class="detail-value issn-line">${issnParts.join('')}</span>` : ''}
+          <span class="detail-label">Subject Areas</span>
+          <span class="detail-value">
+            <div class="tags">${j.subject_areas.map(s => `<span class="tag">${s}</span>`).join('')}</div>
+          </span>
+        </div>
+        <div class="btn-row">
+          <a href="${j.submit_url}" target="_blank" rel="noopener noreferrer" class="submit-btn">Submit to this journal &rarr;</a>
+          ${j.subscription_cost_url ? `<a href="${j.subscription_cost_url}" target="_blank" rel="noopener noreferrer" class="cost-btn">Subscription Cost &rarr;</a>` : ''}
+        </div>
+      </div>
+    `;
+
+    const header = li.querySelector('.accordion-header');
+    function toggle() {
+      const open = li.classList.toggle('open');
+      header.setAttribute('aria-expanded', String(open));
+    }
+    header.addEventListener('click', toggle);
+    header.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+
+    li.style.animationDelay = `${0.1 + i * 0.05}s`;
+    list.appendChild(li);
+  });
+}
+
+buildAccordion();
+</script>
+</body>
+</html>
