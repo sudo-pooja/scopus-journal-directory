@@ -34,11 +34,108 @@
     padding: 0 1rem 3rem;
   }
 
+  /* Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(244, 246, 249, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    margin: 0 -1rem 1.1rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
   .count {
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: #5a6a7a;
-    margin-bottom: 1rem;
-    text-align: right;
+    margin: 0;
+  }
+
+  /* Filter */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .filter-label {
+    display: none;
+  }
+
+  @media (min-width: 560px) {
+    .filter-label { display: inline; }
+  }
+
+  /* Pagination — morphing dots */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 2rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .pg-arrow {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: #6b7c93;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    line-height: 1;
+    font-size: 0;
+    transition: color 0.18s;
+  }
+  .pg-arrow:hover:not(:disabled) { color: #0f3460; }
+  .pg-arrow:disabled { opacity: 0.28; cursor: not-allowed; }
+  .pg-arrow svg { width: 24px; height: 24px; display: block; }
+
+  .dots {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dot {
+    height: 10px;
+    border-radius: 9999px;
+    cursor: pointer;
+    background: rgba(107, 124, 147, 0.35);
+    width: 10px;
+    position: relative;
+    overflow: visible;
+    transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background 0.25s ease;
+  }
+  .dot.active {
+    width: 28px;
+    background: #0f3460;
+  }
+
+  @keyframes ripple {
+    0%   { transform: scale(0.8); opacity: 0.55; }
+    100% { transform: scale(1.7); opacity: 0; }
+  }
+  .dot.active::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: rgba(15, 52, 96, 0.28);
+    animation: ripple 0.65s ease-out forwards;
   }
 
   /* Accordion */
@@ -133,6 +230,8 @@
   .badge-cs05 { background: #e8eaed; color: #4a5568; }
   .badge-cs06 { background: #dbeafe; color: #1d4ed8; }
   .badge-cs08 { background: #d1fae5; color: #065f46; }
+  .badge-cs15 { background: #fef3c7; color: #92400e; }
+  .badge-cs20 { background: #ffe4e6; color: #9f1239; }
 
 
   /* Expanded body */
@@ -233,6 +332,38 @@
     letter-spacing: 0.5px;
   }
 
+  .filter-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #6b7c93;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .filter-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: #fff;
+    border: 1.5px solid #d1d9e6;
+    border-radius: 8px;
+    padding: 0.38rem 2.1rem 0.38rem 0.75rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0f3460;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7c93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.55rem center;
+    background-size: 14px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .filter-select:focus {
+    outline: none;
+    border-color: #0f3460;
+    box-shadow: 0 0 0 3px rgba(15, 52, 96, 0.1);
+  }
+  .filter-select:hover { border-color: #0f3460; }
+
   footer {
     padding: 2rem 1.5rem;
     margin-top: 2rem;
@@ -266,12 +397,16 @@
 
 <header>
   <h1>Scopus Journal Directory</h1>
-  <p>CiteScore 0.5 - 0.8 &nbsp; | &nbsp; Coverage 1995 - 2026 &nbsp;</p>
+  <p>CiteScore 0.5 - 2.0 &nbsp; | &nbsp; Coverage 1993 - 2026 &nbsp;</p>
 </header>
 
 <main>
-  <p class="count" id="count"></p>
+  <div class="toolbar">
+    <p class="count" id="count"></p>
+    <div class="filter-bar" id="filter-bar"></div>
+  </div>
   <ul class="accordion" id="accordion"></ul>
+  <div class="pagination" id="pagination"></div>
 </main>
 
 <footer>
@@ -434,20 +569,1489 @@ const journals = [
     e_issn: "2500-0373",
     open_access: true,
     subject_areas: ["Mechanical Engineering","Information Systems","Atomic and Molecular Physics and Optics","Computer Science Applications","Electronic, Optical and Magnetic Materials"]
-  }
+  },
+  {
+    name: "International Journal of Innovative Computing and Applications",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 2,
+    coverage: "2007-2025",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1751-648X",
+    e_issn: "1751-6498",
+    open_access: false,
+    subject_areas: ["Software", "Theoretical Computer Science", "Hardware and Architecture"],
+  },
+  {
+    name: "International Journal of Computational Vision and Robotics",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 2,
+    coverage: "2009-2026",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1752-9131",
+    e_issn: "1752-914X",
+    open_access: false,
+    subject_areas: ["Computer Vision and Pattern Recognition", "Computer Science Applications"],
+  },
+  {
+    name: "ACM Transactions on Computation Theory",
+    submit_url: "https://mc.manuscriptcentral.com/toct",
+    citescore_2024: 2,
+    coverage: "2009-2026",
+    publisher: "Association for Computing Machinery",
+    issn: "1942-3454",
+    e_issn: "1942-3462",
+    open_access: false,
+    subject_areas: ["Theoretical Computer Science", "Computational Theory and Mathematics"],
+    subscription_cost_url: "http://portal.acm.org/toc.cfm?id=1490270",
+  },
+  {
+    name: "International Journal of Ad Hoc and Ubiquitous Computing",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 2,
+    coverage: "2005-2026",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1743-8225",
+    e_issn: "1743-8233",
+    open_access: false,
+    subject_areas: ["Software", "Hardware and Architecture", "Computer Networks and Communications"],
+    subscription_cost_url: "http://www.inderscience.com/jhome.php?jcode=ijahuc",
+  },
+  {
+    name: "Technology and Health Care",
+    submit_url: "https://mc.manuscriptcentral.com/jthc",
+    citescore_2024: 2,
+    coverage: "1993-2026",
+    publisher: "SAGE Publications Ltd",
+    issn: "0928-7329",
+    e_issn: "1878-7401",
+    open_access: false,
+    subject_areas: ["Health Informatics", "Biomedical Engineering", "Information Systems", "Biophysics", "Biomaterials", "Bioengineering"],
+    subscription_cost_url: "http://www.sciencedirect.com/science/journal/09287329",
+  },
+  {
+    name: "International Journal of Cognitive Informatics and Natural Intelligence",
+    submit_url: "https://www.igi-global.com/journal/international-journal-cognitive-informatics-natural/1095",
+    citescore_2024: 2,
+    coverage: "2007-2026",
+    publisher: "IGI Global Publishing",
+    issn: "1557-3958",
+    e_issn: "1557-3966",
+    open_access: false,
+    subject_areas: ["Software", "Human-Computer Interaction", "Artificial Intelligence"],
+    subscription_cost_url: "http://ejournals.ebsco.com/direct.asp?JournalID=712543",
+  },
+  {
+    name: "International Journal of Mobile Computing and Multimedia Communications",
+    submit_url: "https://www.igi-global.com/submission/submit-manuscript/?jid=1102",
+    citescore_2024: 2,
+    coverage: "2009-2014",
+    publisher: "IGI Global Publishing",
+    issn: "1937-9412",
+    e_issn: "1937-9404",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications"],
+    subscription_cost_url: "http://www.infosci-journals.com/content/toc.asp?ID=3360",
+  },
+  {
+    name: "Acta Informatica",
+    submit_url: "https://www.editorialmanager.com/acis",
+    citescore_2024: 2,
+    coverage: "1971-2026",
+    publisher: "Springer New York",
+    issn: "0001-5903",
+    e_issn: "1432-0525",
+    open_access: false,
+    subject_areas: ["Software", "Information Systems", "Computer Networks and Communications"],
+    subscription_cost_url: "http://www.springer.com/computer/theoretical+computer+science/journal/236",
+  },
+  {
+    name: "Journal of Cybersecurity and Information Management",
+    submit_url: "https://reviewaspg.com/index.php/JCIM/about/submissions",
+    citescore_2024: 2,
+    coverage: "2022-2025",
+    publisher: "American Scientific Publishing Group (ASPG)",
+    issn: "2769-7851",
+    e_issn: "2690-6775",
+    open_access: false,
+    subject_areas: ["Artificial Intelligence", "Computer Science Applications", "Information Systems"],
+  },
+  {
+    name: "Journal of Computer Science and Technology (Argentina)",
+    submit_url: "https://journal.info.unlp.edu.ar/JCST/about/submissions",
+    citescore_2024: 2,
+    coverage: "2019-2025",
+    publisher: "Facultad de Informatica, Universidad Nacional de La Plata",
+    issn: "1666-6046",
+    e_issn: "1666-6038",
+    open_access: true,
+    subject_areas: ["Software", "Hardware and Architecture", "Computer Vision and Pattern Recognition", "Computer Science Applications", "Artificial Intelligence", "Computer Science (miscellaneous)"],
+    subscription_cost_url: "http://journal.info.unlp.edu.ar/JCST/about/submissions",
+  },
+  {
+    name: "Tehnicki Glasnik",
+    submit_url: "https://tehnickiglasnik.unin.hr",
+    citescore_2024: 2,
+    coverage: "2021-2026",
+    publisher: "University North",
+    issn: "1846-6168",
+    e_issn: "1848-5588",
+    open_access: true,
+    subject_areas: ["Computer Science Applications", "Engineering (all)", "Information Systems", "Computer Graphics and Computer-Aided Design", "Management Information Systems"],
+    subscription_cost_url: "https://hrcak.srce.hr/en/tehnickiglasnik",
+  },
+  {
+    name: "Journal of Information Systems Engineering and Business Intelligence",
+    submit_url: "https://e-journal.unair.ac.id/JISEBI/about/submissions",
+    citescore_2024: 2,
+    coverage: "2023-2026",
+    publisher: "Airlangga University",
+    issn: "2598-6333",
+    e_issn: "2443-2555",
+    open_access: true,
+    subject_areas: ["Management Information Systems", "Information Systems", "Computer Science (miscellaneous)", "Information Systems and Management"],
+    subscription_cost_url: "https://e-journal.unair.ac.id/JISEBI/authofees",
+  },
+  {
+    name: "Journal of Bioinformatics and Computational Biology",
+    submit_url: "https://www.editorialmanager.com/jbcb",
+    citescore_2024: 2,
+    coverage: "2003-2026",
+    publisher: "World Scientific",
+    issn: "0219-7200",
+    e_issn: "1757-6334",
+    open_access: false,
+    subject_areas: ["Computer Science Applications", "Biochemistry", "Molecular Biology"],
+    subscription_cost_url: "http://www.worldscinet.com/jbcb/jbcb.shtml",
+  },
+  {
+    name: "International Journal of Technology and Human Interaction",
+    submit_url: "https://www.igi-global.com/journal/international-journal-technology-human-interaction/1078",
+    citescore_2024: 1.9,
+    coverage: "2005-2026",
+    publisher: "IGI Publishing",
+    issn: "1548-3908",
+    e_issn: "1548-3916",
+    open_access: false,
+    subject_areas: ["Information Systems", "Human-Computer Interaction"],
+  },
+  {
+    name: "Networks and Heterogeneous Media",
+    submit_url: "https://ef.msp.org/submit_new.php?j=aims_nhm",
+    citescore_2024: 1.9,
+    coverage: "2006-2026",
+    publisher: "American Institute of Mathematical Sciences",
+    issn: "1556-1801",
+    e_issn: "1556-181X",
+    open_access: true,
+    subject_areas: ["Applied Mathematics", "Statistics and Probability", "Engineering (all)", "Computer Science Applications"],
+    subscription_cost_url: "https://aimsciences.org/journals/JournalAbstracted.jsp?journalID=9",
+  },
+  {
+    name: "Advances in Computational Design",
+    submit_url: "http://www.techno-press.org/papers/",
+    citescore_2024: 1.9,
+    coverage: "2016-2026",
+    publisher: "Techno-Press",
+    issn: "2383-8477",
+    e_issn: "2466-0523",
+    open_access: false,
+    subject_areas: ["Computational Mechanics", "Computer Graphics and Computer-Aided Design", "Computational Mathematics"],
+    subscription_cost_url: "http://www.techno-press.org/?journal=acd&subpage=5",
+  },
+  {
+    name: "Information Processing Letters",
+    submit_url: "https://submit.elsevier.com/IPL",
+    citescore_2024: 1.9,
+    coverage: "1971-2026",
+    publisher: "Elsevier B.V.",
+    issn: "0020-0190",
+    open_access: false,
+    subject_areas: ["Signal Processing", "Information Systems", "Computer Science Applications", "Theoretical Computer Science"],
+    subscription_cost_url: "http://www.elsevier.com/locate/ipl",
+  },
+  {
+    name: "International Journal of Electronics Letters",
+    submit_url: "https://rp.tandfonline.com/submission/create?journalCode=TETL",
+    citescore_2024: 1.9,
+    coverage: "2013-2026",
+    publisher: "Taylor and Francis Ltd.",
+    issn: "2168-1724",
+    e_issn: "2168-1732",
+    open_access: false,
+    subject_areas: ["Electronic, Optical and Magnetic Materials", "Instrumentation", "Computer Networks and Communications", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "https://www.tandfonline.com/toc/tetl20/current",
+  },
+  {
+    name: "International Journal of Cloud Computing",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.9,
+    coverage: "2017-2026",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "2043-9989",
+    e_issn: "2043-9997",
+    open_access: false,
+    subject_areas: ["Software", "Computer Science (miscellaneous)", "Computer Science Applications", "Computer Networks and Communications"],
+    subscription_cost_url: "http://www.inderscience.com/jhome.php?jcode=ijcc",
+  },
+  {
+    name: "Journal of High Speed Networks",
+    submit_url: "https://journals.sagepub.com/author-instructions/HSN",
+    citescore_2024: 1.9,
+    coverage: "1992-2008",
+    publisher: "SAGE Publications Ltd",
+    issn: "0926-6801",
+    e_issn: "1875-8940",
+    open_access: false,
+    subject_areas: ["Information Systems", "Computer Networks and Communications", "Hardware and Architecture"],
+    subscription_cost_url: "https://www.iospress.nl/journal/journal-of-high-speed-networks",
+  },
+  {
+    name: "Foundations and Trends in Information Systems",
+    submit_url: "https://www.nowpublishers.com/IS",
+    citescore_2024: 1.9,
+    coverage: "2019-2025",
+    publisher: "Now Publishers Inc",
+    issn: "2331-1231",
+    e_issn: "2331-124X",
+    open_access: false,
+    subject_areas: ["Information Systems", "Management Information Systems"],
+    subscription_cost_url: "http://www.nowpublishers.com/isy",
+  },
+  {
+    name: "International Journal of Software Innovation",
+    submit_url: "https://www.igi-global.com/journals/authors/international-journal-software-innovation/64245",
+    citescore_2024: 1.9,
+    coverage: "2017-2026",
+    publisher: "IGI Global Publishing",
+    issn: "2166-7160",
+    e_issn: "2166-7179",
+    open_access: false,
+    subject_areas: ["Software", "Computer Science Applications", "Computer Networks and Communications", "Computer Graphics and Computer-Aided Design", "Artificial Intelligence"],
+    subscription_cost_url: "http://www.igi-global.com/journal/international-journal-software-innovation-ijsi/64245",
+  },
+  {
+    name: "ECTI Transactions on Electrical Engineering, Electronics, and Communications",
+    submit_url: "https://ph02.tci-thaijo.org/index.php/ECTI-EEC/Guidelines",
+    citescore_2024: 1.9,
+    coverage: "2011-2026",
+    publisher: "Electrical Engineering/Electronics, Computer, Communications and Information Technology Association (ECTI)",
+    issn: "1685-9545",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications", "Electrical and Electronic Engineering"],
+  },
+  {
+    name: "EAI Endorsed Transactions on Energy Web",
+    submit_url: "https://publications.eai.eu/index.php/ew/about/submissions",
+    citescore_2024: 1.9,
+    coverage: "2013-2026",
+    publisher: "European Alliance for Innovation",
+    e_issn: "2032-944X",
+    open_access: true,
+    subject_areas: ["Energy Engineering and Power Technology", "Renewable Energy, Sustainability and the Environment", "Information Systems", "Control and Systems Engineering"],
+    subscription_cost_url: "https://eudl.eu/journal/ew",
+  },
+  {
+    name: "Advanced Control for Applications: Engineering and Industrial Systems",
+    submit_url: "https://onlinelibrary.wiley.com/journal/25780727",
+    citescore_2024: 1.9,
+    coverage: "2019-2026",
+    publisher: "John Wiley and Sons Inc",
+    e_issn: "2578-0727",
+    open_access: false,
+    subject_areas: ["Control and Systems Engineering", "Signal Processing", "Modeling and Simulation", "Energy (miscellaneous)", "Computer Science Applications", "Computer Networks and Communications", "Artificial Intelligence"],
+    subscription_cost_url: "https://onlinelibrary.wiley.com/journal/25780727",
+  },
+  {
+    name: "Journal of Information Processing Systems",
+    submit_url: "https://jips-k.org/",
+    citescore_2024: 1.9,
+    coverage: "2012-2026",
+    publisher: "Korea Information Processing Society",
+    issn: "1976-913X",
+    e_issn: "2092-805X",
+    open_access: false,
+    subject_areas: ["Information Systems", "Software"],
+    subscription_cost_url: "http://jips.kips.or.kr",
+  },
+  {
+    name: "International Journal on Informatics Visualization",
+    submit_url: "https://joiv.org/index.php/joiv/about/submissions",
+    citescore_2024: 1.9,
+    coverage: "2017-2026",
+    publisher: "Politeknik Negeri Padang",
+    e_issn: "2549-9904",
+    open_access: true,
+    subject_areas: ["Computer Science (all)", "Statistics, Probability and UncertaintyInformation Systems and Management"],
+    subscription_cost_url: "https://joiv.org/index.php/joiv/pages/view/fees_author",
+  },
+  {
+    name: "Journal of Medical Robotics Research",
+    submit_url: "https://www.worldscientific.com/worldscinet/jmrr",
+    citescore_2024: 1.9,
+    coverage: "2016-2026",
+    publisher: "World Scientific",
+    issn: "2424-905X",
+    e_issn: "2424-9068",
+    open_access: false,
+    subject_areas: ["Biomedical Engineering", "Artificial Intelligence", "Computer Science Applications", "Human-Computer Interaction", "Applied Mathematics"],
+  },
+  {
+    name: "Indonesian Journal of Electrical Engineering and Informatics",
+    submit_url: "http://section.iaesonline.com/index.php/IJEEI/about/submissions",
+    citescore_2024: 1.9,
+    coverage: "2017-2025",
+    publisher: "Institute of Advanced Engineering and Science",
+    e_issn: "2089-3272",
+    open_access: false,
+    subject_areas: ["Control and Optimization", "Computer Science (miscellaneous)", "Artificial Intelligence", "Computer Networks and Communications", "Hardware and Architecture", "Information Systems", "Control and Systems Engineering", "Electrical and Electronic Engineering"],
+  },
+  {
+    name: "Kinetics and Catalysis",
+    submit_url: "https://publish.pleiadesonline.com/journal-detail/KC",
+    citescore_2024: 1.9,
+    coverage: "1968-1971",
+    publisher: "Maik Nauka Publishing / Springer SBM",
+    issn: "0023-1584",
+    e_issn: "1608-3210",
+    open_access: false,
+    subject_areas: ["Computer Science Applications", "Chemistry (all)", "Modeling and Simulation", "Catalysis"],
+    subscription_cost_url: "https://www.springer.com/journal/10975",
+  },
+  {
+    name: "Pollack Periodica",
+    submit_url: "https://submit.akademiai.com/pollack/index.php/pollack",
+    citescore_2024: 1.9,
+    coverage: "2007-2026",
+    publisher: "Akademiai Kiado ZRt.",
+    issn: "1788-1994",
+    e_issn: "1788-3911",
+    open_access: false,
+    subject_areas: ["Modeling and Simulation", "Computer Science Applications", "Civil and Structural Engineering", "Materials Science (all)", "Software"],
+    subscription_cost_url: "http://www.akademiai.com/link.asp?id=120375",
+  },
+  {
+    name: "Journal of Advances in Information Fusion",
+    submit_url: "https://jaif.msubmit.net/cgi-bin/main.plex",
+    citescore_2024: 1.9,
+    coverage: "2013-2025",
+    publisher: "International Society of Information Fusion",
+    e_issn: "1557-6418",
+    open_access: false,
+    subject_areas: ["Computer Vision and Pattern Recognition", "Information Systems", "Signal Processing"],
+    subscription_cost_url: "http://www.isif.org/journal",
+  },
+  {
+    name: "International Journal of Software Engineering and Knowledge Engineering",
+    submit_url: "https://www.editorialmanager.com/ijseke/login.asp",
+    citescore_2024: 1.8,
+    coverage: "1996-2026",
+    publisher: "World Scientific Publishing Co. Pte Ltd",
+    issn: "0218-1940",
+    e_issn: "1793-6403",
+    open_access: false,
+    subject_areas: ["Software", "Artificial Intelligence", "Computer Graphics and Computer-Aided Design", "Computer Networks and Communications"],
+    subscription_cost_url: "http://www.worldscinet.com/ijseke/ijseke.shtml",
+  },
+  {
+    name: "IEICE Transactions on Information and Systems",
+    submit_url: "https://review.ieice.org/regist/regist_baseinfo_e.aspx",
+    citescore_2024: 1.8,
+    coverage: "1993-2026",
+    publisher: "Maruzen Co., Ltd/Maruzen Kabushikikaisha",
+    issn: "0916-8532",
+    e_issn: "1745-1361",
+    open_access: false,
+    subject_areas: ["Software", "Hardware and Architecture", "Computer Vision and Pattern Recognition", "Electrical and Electronic Engineering", "Artificial Intelligence"],
+    subscription_cost_url: "http://ietisy.oxfordjournals.org",
+  },
+  {
+    name: "Modeling, Identification and Control",
+    submit_url: "https://www.mic-journal.no/for-authors/",
+    citescore_2024: 1.8,
+    coverage: "1980-1989",
+    publisher: "Research Council of Norway",
+    issn: "0332-7353",
+    e_issn: "1890-1328",
+    open_access: true,
+    subject_areas: ["Software", "Control and Systems Engineering", "Modeling and Simulation", "Computer Science Applications"],
+    subscription_cost_url: "https://www.mic-journal.no/for-authors/",
+  },
+  {
+    name: "International Journal of Embedded and Real-Time Communication Systems",
+    submit_url: "https://www.igi-global.com/gateway/journal/1162",
+    citescore_2024: 1.8,
+    coverage: "2010-2023",
+    publisher: "IGI Global Publishing",
+    issn: "1947-3176",
+    e_issn: "1947-3184",
+    open_access: false,
+    subject_areas: ["Computer Science (all)"],
+    subscription_cost_url: "http://www.igi-global.com/IJERTCS",
+  },
+  {
+    name: "International Journal of Computer Networks and Communications",
+    submit_url: "https://ijcnc.com/paper-submission/",
+    citescore_2024: 1.8,
+    coverage: "2016-2026",
+    publisher: "Academy and Industry Research Collaboration Center (AIRCC)",
+    issn: "0975-2293",
+    e_issn: "0974-9322",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications", "Hardware and Architecture"],
+  },
+  {
+    name: "Mathematical Modeling and Computing",
+    submit_url: "https://submit.lpnu.ua/mmc",
+    citescore_2024: 1.8,
+    coverage: "2014-2026",
+    publisher: "Lviv Polytechnic National University",
+    issn: "2312-9794",
+    e_issn: "2415-3788",
+    open_access: false,
+    subject_areas: ["Computational Mathematics", "Computational Theory and Mathematics"],
+    subscription_cost_url: "http://www.jmmc.lp.edu.ua",
+  },
+  {
+    name: "Journal of Graphic Engineering and Design",
+    submit_url: "https://jged.uns.ac.rs/index.php/jged/about/submissions",
+    citescore_2024: 1.8,
+    coverage: "2018-2025",
+    publisher: "University of Novi Sad - Faculty of Technical Sciences, Department of Graphic Engineering and Design",
+    issn: "2217-379X",
+    e_issn: "2217-9860",
+    open_access: true,
+    subject_areas: ["Computer Graphics and Computer-Aided Design", "Computational Mechanics"],
+    subscription_cost_url: "https://jged.uns.ac.rs/index.php/jged/information/authors",
+  },
+  {
+    name: "International Journal of Nanoscience",
+    submit_url: "https://www.worldscientific.com/worldscinet/ijn",
+    citescore_2024: 1.8,
+    coverage: "2004-2026",
+    publisher: "World Scientific",
+    issn: "0219-581X",
+    e_issn: "1793-5350",
+    open_access: false,
+    subject_areas: ["Electrical and Electronic Engineering", "Computer Science Applications", "Materials Science (all)", "Condensed Matter Physics", "Biotechnology", "Bioengineering"],
+    subscription_cost_url: "http://www.worldscinet.com/ijn/mkt/aims_scope.shtml",
+  },
+  {
+    name: "International Journal of Technology Marketing",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.8,
+    coverage: "2005-2026",
+    publisher: "Inderscience",
+    issn: "1741-878X",
+    e_issn: "1741-8798",
+    open_access: false,
+    subject_areas: ["Computer Science Applications", "Marketing"],
+    subscription_cost_url: "https://www.inderscience.com/jhome.php?jcode=ijtmkt",
+  },
+  {
+    name: "National Journal of Antennas and Propagation",
+    submit_url: "https://antennajournal.com/index.php/antenna/about/submissions",
+    citescore_2024: 1.8,
+    coverage: "2020-2025",
+    publisher: "Society for Communication and Computer Technologies",
+    e_issn: "2582-2659",
+    open_access: false,
+    subject_areas: ["Information Systems", "Engineering (miscellaneous)", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "https://sireejournals.org/CurrentIssueArticleDetails.aspx?JournalID=5",
+  },
+  {
+    name: "Presence: Teleoperators and Virtual Environments",
+    submit_url: "http://www.editorialmanager.com/pvar/",
+    citescore_2024: 1.8,
+    coverage: "1992-2026",
+    publisher: "MIT Press",
+    issn: "1054-7460",
+    e_issn: "1531-3263",
+    open_access: false,
+    subject_areas: ["Software", "Human-Computer Interaction", "Computer Vision and Pattern Recognition", "Control and Systems Engineering"],
+    subscription_cost_url: "http://www.mitpressjournals.org/loi/pres",
+  },
+  {
+    name: "International Journal of Information Technology and Computer Science",
+    submit_url: "http://www.mecs-press.org/ijitcs/submission.html",
+    citescore_2024: 1.8,
+    coverage: "2022-2026",
+    publisher: "Modern Education and Computer Science Press",
+    issn: "2074-9007",
+    e_issn: "2074-9015",
+    open_access: false,
+    subject_areas: ["Artificial Intelligence", "Control and Systems Engineering", "Information Systems", "Computational Theory and Mathematics", "Computer Science Applications", "Computer Networks and Communications"],
+    subscription_cost_url: "http://www.mecs-press.org/down.htm",
+  },
+  {
+    name: "International Journal of Foundations of Computer Science",
+    submit_url: "https://www.editorialmanager.com/ijfcs/login.asp",
+    citescore_2024: 1.7,
+    coverage: "2000-2026",
+    publisher: "World Scientific Publishing Co. Pte Ltd",
+    issn: "0129-0541",
+    e_issn: "1793-6373",
+    open_access: false,
+    subject_areas: ["Computer Science (miscellaneous)"],
+    subscription_cost_url: "http://www.cs.ucsb.edu/~ijfcs/",
+  },
+  {
+    name: "Journal of Microelectronics and Electronic Packaging",
+    submit_url: "https://jmep.scholasticahq.com/",
+    citescore_2024: 1.7,
+    coverage: "2005-2012",
+    publisher: "IMAPS-International Microelectronics and Packaging Society",
+    issn: "1551-4897",
+    e_issn: "1555-8037",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications", "Electrical and Electronic Engineering", "Electronic, Optical and Magnetic Materials"],
+  },
+  {
+    name: "IEICE Transactions on Communications",
+    submit_url: "https://review.ieice.org/regist/regist_baseinfo_e.aspx",
+    citescore_2024: 1.7,
+    coverage: "1993-2026",
+    publisher: "Maruzen Co., Ltd/Maruzen Kabushikikaisha",
+    issn: "0916-8516",
+    e_issn: "1745-1345",
+    open_access: false,
+    subject_areas: ["Software", "Computer Networks and Communications", "Electrical and Electronic Engineering"],
+  },
+  {
+    name: "International Journal of Simulation and Process Modelling",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.7,
+    coverage: "2005-2026",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1740-2123",
+    e_issn: "1740-2131",
+    open_access: false,
+    subject_areas: ["Modeling and Simulation", "Computer Science Applications", "Applied Mathematics"],
+    subscription_cost_url: "http://www.inderscience.com/browse/index.php?journalID=100",
+  },
+  {
+    name: "International Journal of Value Chain Management",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.7,
+    coverage: "2006-2014",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1741-5357",
+    e_issn: "1741-5365",
+    open_access: false,
+    subject_areas: ["Information Systems", "Computer Science Applications", "Strategy and Management"],
+  },
+  {
+    name: "International Journal of Computational Materials Science and Surface Engineering",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.7,
+    coverage: "2007",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1753-3465",
+    e_issn: "1753-3473",
+    open_access: false,
+    subject_areas: ["Modeling and Simulation", "Materials Science (all)", "Engineering (all)", "Computer Science Applications"],
+    subscription_cost_url: "http://www.inderscience.com/jhome.php?jcode=IJCMSSE",
+  },
+  {
+    name: "International Journal of Modelling, Identification and Control",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.7,
+    coverage: "2006-2025",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1746-6172",
+    e_issn: "1746-6180",
+    open_access: false,
+    subject_areas: ["Modeling and Simulation", "Computer Science Applications", "Applied Mathematics"],
+    subscription_cost_url: "http://www.inderscience.com/browse/index.php?journalID=176",
+  },
+  {
+    name: "Cybernetics and Systems Analysis",
+    submit_url: "http://www.kibernetika.org/Instructions.html",
+    citescore_2024: 1.7,
+    coverage: "1991-2001",
+    publisher: "Springer New York",
+    issn: "1060-0396",
+    e_issn: "1573-8337",
+    open_access: false,
+    subject_areas: ["Computer Science (all)"],
+    subscription_cost_url: "https://www.springer.com/journal/10559",
+  },
+  {
+    name: "Theory of Computing Systems",
+    submit_url: "https://link.springer.com/journal/224/submission-guidelines",
+    citescore_2024: 1.7,
+    coverage: "1996-2026",
+    publisher: "Springer New York",
+    issn: "1432-4350",
+    e_issn: "1433-0490",
+    open_access: false,
+    subject_areas: ["Theoretical Computer Science", "Computational Theory and Mathematics"],
+    subscription_cost_url: "https://link.springer.com/journal/224",
+  },
+  {
+    name: "International Journal of Electronic Commerce Studies",
+    submit_url: "https://ijecs.academic-publication.org/submissions",
+    citescore_2024: 1.7,
+    coverage: "2013-2025",
+    publisher: "Academy of Taiwan Information Systems Research",
+    issn: "2073-9729",
+    e_issn: "2410-8588",
+    open_access: false,
+    subject_areas: ["Computer Science Applications"],
+    subscription_cost_url: "https://ijecs.academic-publication.org/home",
+  },
+  {
+    name: "Informatics and Automation",
+    submit_url: "https://journals.rcsi.science/2713-3192/about/submissions",
+    citescore_2024: 1.7,
+    coverage: "2020-2026",
+    publisher: "St. Petersburg Federal Research Center of the  Russian Academy of Sciences",
+    issn: "2713-3192",
+    e_issn: "2713-3206",
+    open_access: true,
+    subject_areas: ["Applied Mathematics", "Computational Mathematics", "Computer Networks and Communications", "Information Systems", "Computational Theory and Mathematics", "Artificial Intelligence"],
+    subscription_cost_url: "http://ia.spcras.ru/index.php/sp/author-guide",
+  },
+  {
+    name: "New Mathematics and Natural Computation",
+    submit_url: "https://www.worldscientific.com/worldscinet/nmnc",
+    citescore_2024: 1.7,
+    coverage: "2012-2026",
+    publisher: "World Scientific",
+    issn: "1793-0057",
+    e_issn: "1793-7027",
+    open_access: false,
+    subject_areas: ["Applied Mathematics", "Computational Mathematics", "Computer Science Applications", "Computational Theory and Mathematics", "Human-Computer Interaction"],
+    subscription_cost_url: "http://www.worldscinet.com/nmnc/nmnc.shtml",
+  },
+  {
+    name: "International Journal of Information Engineering and Electronic Business",
+    submit_url: "http://www.mecs-press.org/ijieeb/submission.html",
+    citescore_2024: 1.7,
+    coverage: "2022-2026",
+    publisher: "Modern Education and Computer Science Press",
+    issn: "2074-9023",
+    e_issn: "2074-9031",
+    open_access: false,
+    subject_areas: ["Information Systems"],
+    subscription_cost_url: "http://www.mecs-press.org/down.htm",
+  },
+  {
+    name: "Art, Science, and Engineering of Programming",
+    submit_url: "https://programming-journal.org/submission/",
+    citescore_2024: 1.7,
+    coverage: "2017-2026",
+    publisher: "AOSA Inc.",
+    e_issn: "2473-7321",
+    open_access: false,
+    subject_areas: ["Artificial Intelligence", "Computational Theory and Mathematics", "Software", "Theoretical Computer Science", "Modeling and Simulation"],
+    subscription_cost_url: "http://programming-journal.org/",
+  },
+  {
+    name: "Cybernetics and Physics",
+    submit_url: "https://coms.physcon.ru/conf/",
+    citescore_2024: 1.7,
+    coverage: "2016-2025",
+    publisher: "Institute for Problems in Mechanical Engineering, Russian Academy of Sciences",
+    issn: "2223-7038",
+    e_issn: "2226-4116",
+    open_access: true,
+    subject_areas: ["Physics and Astronomy (miscellaneous)", "Fluid Flow and Transfer Processes", "Control and Optimization", "Artificial Intelligence", "Computer Vision and Pattern Recognition", "Signal Processing"],
+    subscription_cost_url: "http://cap.physcon.ru/",
+  },
+  {
+    name: "Advances in Distributed Computing and Artificial Intelligence Journal",
+    submit_url: "https://adcaij.usal.es/",
+    citescore_2024: 1.6,
+    coverage: "2019-2026",
+    publisher: "University of Salamanca",
+    e_issn: "2255-2863",
+    open_access: true,
+    subject_areas: ["Artificial Intelligence", "Computer Science Applications", "Computer Networks and Communications", "Information Systems"],
+    subscription_cost_url: "https://revistas.usal.es/cinco/index.php/2255-2863/about",
+  },
+  {
+    name: "Mechatronic Systems and Control",
+    submit_url: "https://actapress.com/review/UI/NewPaper.aspx",
+    citescore_2024: 1.6,
+    coverage: "2018-2026",
+    publisher: "Acta Press",
+    issn: "2561-1771",
+    e_issn: "2561-178X",
+    open_access: false,
+    subject_areas: ["Control and Systems Engineering", "Computer Science Applications"],
+    subscription_cost_url: "http://epe.lac-bac.gc.ca/101/201/300/mechatronic_systems_control/index.html",
+  },
+  {
+    name: "International Journal of Information and Computer Security",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.6,
+    coverage: "2007-2026",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1744-1765",
+    e_issn: "1744-1773",
+    open_access: false,
+    subject_areas: ["Software", "Safety, Risk, Reliability and Quality", "Hardware and Architecture", "Computer Networks and Communications"],
+    subscription_cost_url: "http://www.inderscience.com/browse/index.php?journalCODE=ijics",
+  },
+  {
+    name: "International Journal of Grid and Utility Computing",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.6,
+    coverage: "2005",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1741-847X",
+    e_issn: "1741-8488",
+    open_access: false,
+    subject_areas: ["Management Information Systems", "Computer Science Applications", "Applied Mathematics"],
+  },
+  {
+    name: "International Journal of System of Systems Engineering",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.6,
+    coverage: "2008-2025",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1748-0671",
+    e_issn: "1748-068X",
+    open_access: false,
+    subject_areas: ["Information Systems", "Hardware and Architecture"],
+  },
+  {
+    name: "Multiagent and Grid Systems",
+    submit_url: "https://www.editorialmanager.com/mgs/default2.aspx",
+    citescore_2024: 1.6,
+    coverage: "2005-2025",
+    publisher: "SAGE Publications Ltd",
+    issn: "1574-1702",
+    e_issn: "1875-9076",
+    open_access: false,
+    subject_areas: ["Computer Science (all)"],
+    subscription_cost_url: "https://content.iospress.com/journals/multiagent-and-grid-systems",
+  },
+  {
+    name: "Xi'an Dianzi Keji Daxue Xuebao/Journal of Xidian University",
+    submit_url: "https://xadzkjdx.cn/en/submissions/",
+    citescore_2024: 1.6,
+    coverage: "2001-2025",
+    publisher: "Science Press",
+    issn: "1001-2400",
+    open_access: false,
+    subject_areas: ["Computer Science Applications", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "http://journal.xidian.edu.cn/xdxb/CN/1001-2400/home.shtml",
+  },
+  {
+    name: "Chinese Journal of Liquid Crystals and Displays",
+    submit_url: "https://cjlcd.lightpublishing.cn/en/info/1491/",
+    citescore_2024: 1.6,
+    coverage: "2015-2026",
+    publisher: "Science Press",
+    issn: "1007-2780",
+    open_access: false,
+    subject_areas: ["Signal Processing", "Electronic, Optical and Magnetic Materials", "Instrumentation"],
+  },
+  {
+    name: "Journal of Telecommunications and Information Technology",
+    submit_url: "https://jtit.pl/jtit/about/submissions",
+    citescore_2024: 1.6,
+    coverage: "2012-2025",
+    publisher: "National Institute of Telecommunications",
+    issn: "1509-4553",
+    e_issn: "1899-8852",
+    open_access: true,
+    subject_areas: ["Computer Networks and Communications", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "https://jtit.pl/index.php/jtit/about/submissions#authorGuidelines",
+  },
+  {
+    name: "Advances in Technology Innovation",
+    submit_url: "https://ojs.imeti.org/index.php/AITI/about/submissions",
+    citescore_2024: 1.6,
+    coverage: "2019-2026",
+    publisher: "Taiwan Association of Engineering and Technology Innovation",
+    issn: "2415-0436",
+    e_issn: "2518-2994",
+    open_access: false,
+    subject_areas: ["Engineering (all)", "Computer Science (all)", "Environmental Engineering", "Energy Engineering and Power Technology", "Renewable Energy, Sustainability and the Environment", "Management of Technology and Innovation"],
+    subscription_cost_url: "http://ojs.imeti.org/index.php/AITI/",
+  },
+  {
+    name: "Automatic Control and Computer Sciences",
+    submit_url: "https://publish.pleiadesonline.com/journal-detail/ACCS",
+    citescore_2024: 1.6,
+    coverage: "1973-2025",
+    publisher: "Pleiades Publishing",
+    issn: "0146-4116",
+    e_issn: "1558-108X",
+    open_access: false,
+    subject_areas: ["Software", "Control and Systems Engineering", "Signal Processing"],
+    subscription_cost_url: "https://www.springer.com/journal/11950",
+  },
+  {
+    name: "Pattern Recognition and Image Analysis",
+    submit_url: "https://publish.pleiadesonline.com/journal-detail/PRIA",
+    citescore_2024: 1.6,
+    coverage: "2006-2025",
+    publisher: "Pleiades Publishing",
+    issn: "1054-6618",
+    e_issn: "1555-6212",
+    open_access: false,
+    subject_areas: ["Computer Vision and Pattern Recognition"],
+    subscription_cost_url: "https://www.springer.com/journal/11493",
+  },
+  {
+    name: "ECTI Transactions on Computer and Information Technology",
+    submit_url: "https://ph01.tci-thaijo.org/index.php/ecticit",
+    citescore_2024: 1.6,
+    coverage: "2018-2026",
+    publisher: "ECTI Association Sirindhon International Institute of Technology",
+    e_issn: "2286-9131",
+    open_access: true,
+    subject_areas: ["Information Systems", "Computer Networks and Communications", "Information Systems and Management", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "https://www.tci-thaijo.org/index.php/ecticit",
+  },
+  {
+    name: "Machinery and Energetics",
+    submit_url: "https://technicalscience.com.ua/en/submission",
+    citescore_2024: 1.6,
+    coverage: "2021-2025",
+    publisher: "National University of Life and Environmental Sciences of Ukraine",
+    issn: "2663-1334",
+    e_issn: "2663-1342",
+    open_access: true,
+    subject_areas: ["Computer Graphics and Computer-Aided Design", "Electrical and Electronic Engineering", "Mechanical Engineering", "Energy Engineering and Power Technology"],
+  },
+  {
+    name: "International Journal of Data Analysis Techniques and Strategies",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.6,
+    coverage: "2008-2026",
+    publisher: "Inderscience",
+    issn: "1755-8050",
+    e_issn: "1755-8069",
+    open_access: false,
+    subject_areas: ["Information Systems", "Information Systems and Management", "Applied Mathematics"],
+  },
+  {
+    name: "International Journals of e-Collaboration",
+    submit_url: "https://www.igi-global.com/calls-for-papers/international-journal-collaboration/1090",
+    citescore_2024: 1.6,
+    coverage: "2005-2026",
+    publisher: "IGI Global",
+    issn: "1548-3673",
+    e_issn: "1548-3681",
+    open_access: false,
+    subject_areas: ["Computer Science Applications", "Computer Networks and Communications"],
+    subscription_cost_url: "http://www.igi-global.com/journal/international-journal-collaboration-ijec/1090",
+  },
+  {
+    name: "Supercomputing Frontiers and Innovations",
+    submit_url: "https://superfri.org/index.php/superfri/submission/wizard",
+    citescore_2024: 1.6,
+    coverage: "2014-2026",
+    publisher: "South Ural State University, Publishing Center",
+    issn: "2409-6008",
+    e_issn: "2313-8734",
+    open_access: true,
+    subject_areas: ["Computational Theory and Mathematics", "Computer Networks and Communications", "Computer Science Applications", "Software", "Hardware and Architecture", "Information Systems"],
+    subscription_cost_url: "https://superfri.org/index.php/superfri/focus-and-scope",
+  },
+  {
+    name: "Journal of Innovative Image Processing",
+    submit_url: "https://irojournals.com/iroiip/submission",
+    citescore_2024: 1.6,
+    coverage: "2022-2026",
+    publisher: "Inventive Research Organization",
+    e_issn: "2582-4252",
+    open_access: false,
+    subject_areas: ["Artificial Intelligence", "Computer Vision and Pattern Recognition", "Human-Computer Interaction", "Biomedical Engineering"],
+    subscription_cost_url: "https://www.irojournals.com/iroiip/index.html",
+  },
+  {
+    name: "Mathematics in Computer Science",
+    submit_url: "https://submission.springernature.com/new-submission/11786/3",
+    citescore_2024: 1.5,
+    coverage: "2007-2026",
+    publisher: "Birkhauser Verlag Basel",
+    issn: "1661-8270",
+    e_issn: "1661-8289",
+    open_access: false,
+    subject_areas: ["Computational Mathematics", "Computational Theory and Mathematics", "Applied Mathematics"],
+    subscription_cost_url: "https://link.springer.com/journal/11786",
+  },
+  {
+    name: "IPSJ Transactions on System LSI Design Methodology",
+    submit_url: "https://www.jstage.jst.go.jp/browse/ipsjtsldm/-char/en",
+    citescore_2024: 1.5,
+    coverage: "2008-2026",
+    publisher: "Information Processing Society of Japan",
+    e_issn: "1882-6687",
+    open_access: false,
+    subject_areas: ["Computer Science Applications", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "https://www.jstage.jst.go.jp/browse/ipsjtsldm",
+  },
+  {
+    name: "Journal of Fiber Bioengineering and Informatics",
+    submit_url: "http://www.jfbi.org/",
+    citescore_2024: 1.5,
+    coverage: "2012-2015",
+    publisher: "Global Science Press",
+    issn: "1940-8676",
+    open_access: false,
+    subject_areas: ["Computer Science (all)", "Materials Science (all)"],
+    subscription_cost_url: "http://www.global-sci.org/jfbi/periodical_list.html",
+  },
+  {
+    name: "Journal of Institute of Control, Robotics and Systems",
+    submit_url: "http://journal.icros.org/",
+    citescore_2024: 1.5,
+    coverage: "2008-2026",
+    publisher: "Institute of Control, Robotics and Systems",
+    issn: "1976-5622",
+    open_access: false,
+    subject_areas: ["Software", "Control and Systems Engineering", "Applied Mathematics"],
+    subscription_cost_url: "http://www.koreascience.or.kr/journal/AboutJournal.jsp?kojic=JOJDCV",
+  },
+  {
+    name: "Journal on Interactive Systems",
+    submit_url: "https://journals-sol.sbc.org.br/index.php/jis/about/submissions",
+    citescore_2024: 1.5,
+    coverage: "2020-2026",
+    publisher: "Brazilian Computing Society",
+    e_issn: "2763-7719",
+    open_access: true,
+    subject_areas: ["Computer Science Applications", "Human-Computer Interaction", "Information Systems"],
+    subscription_cost_url: "https://sol.sbc.org.br/journals/index.php/jis/workflow",
+  },
+  {
+    name: "International Journal of Networking and Virtual Organisations",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.5,
+    coverage: "2002-2025",
+    publisher: "Inderscience Publishers",
+    issn: "1470-9503",
+    e_issn: "1741-5225",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications", "Computer Science Applications", "Strategy and Management", "Information Systems and Management"],
+    subscription_cost_url: "https://www.inderscience.com/jhome.php?jcode=ijnvo",
+  },
+  {
+    name: "International Journal of Computer Information Systems and Industrial Management Applications",
+    submit_url: "https://cspub-ijcisim.org/index.php/ijcisim/about/submissions",
+    citescore_2024: 1.5,
+    coverage: "2015-2026",
+    publisher: "Cerebration Science Publishing",
+    e_issn: "2150-7988",
+    open_access: false,
+    subject_areas: ["Information Systems", "Artificial Intelligence", "Computer Vision and Pattern Recognition", "Signal Processing", "Management Information Systems", "Strategy and Management"],
+  },
+  {
+    name: "International Journal of Security and Networks",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.4,
+    coverage: "2006-2026",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1747-8405",
+    e_issn: "1747-8413",
+    open_access: false,
+    subject_areas: ["Safety, Risk, Reliability and Quality", "Computer Networks and Communications", "Electrical and Electronic Engineering"],
+  },
+  {
+    name: "International Journal of Computing Science and Mathematics",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.4,
+    coverage: "2007-2010",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1752-5055",
+    e_issn: "1752-5063",
+    open_access: false,
+    subject_areas: ["Theoretical Computer Science", "Computational Mathematics", "Computational Theory and Mathematics", "Applied Mathematics"],
+    subscription_cost_url: "http://www.inderscience.com/jhome.php?jcode=ijcsm",
+  },
+  {
+    name: "Revue Francaise de Photogrammetrie et de Teledetection",
+    submit_url: "https://sfpt.fr/rfpt/",
+    citescore_2024: 1.4,
+    coverage: "2004-2015",
+    publisher: "Soc. Francaise de Photogrammetrie et de Teledetection",
+    issn: "1768-9791",
+    open_access: true,
+    subject_areas: ["Electrical and Electronic Engineering", "Computer Science Applications"],
+    subscription_cost_url: "https://rfpt.sfpt.fr/index.php/RFPT/about",
+  },
+  {
+    name: "Journal of Theoretical and Applied Information Technology",
+    submit_url: "https://jatit.org/submit_paper.php",
+    citescore_2024: 1.4,
+    coverage: "2005",
+    publisher: "Little Lion Scientific",
+    issn: "1992-8645",
+    e_issn: "1817-3195",
+    open_access: false,
+    subject_areas: ["Computer Science (all)", "Theoretical Computer Science"],
+    subscription_cost_url: "http://www.jatit.org",
+  },
+  {
+    name: "Informatik-Spektrum",
+    submit_url: "https://link.springer.com/journal/287",
+    citescore_2024: 1.4,
+    coverage: "1985",
+    publisher: "Springer Science and Business Media Deutschland GmbH",
+    issn: "0170-6012",
+    e_issn: "1432-122X",
+    open_access: false,
+    subject_areas: ["Computer Science Applications", "Information Systems"],
+    subscription_cost_url: "https://www.springer.com/journal/287",
+  },
+  {
+    name: "Jisuanji Fuzhu Sheji Yu Tuxingxue Xuebao/Journal of Computer-Aided Design and Computer Graphics",
+    submit_url: "http://www.jcad.cn/",
+    citescore_2024: 1.4,
+    coverage: "2001-2025",
+    publisher: "Institute of Computing Technology",
+    issn: "1003-9775",
+    open_access: false,
+    subject_areas: ["Computer Graphics and Computer-Aided Design", "Software"],
+  },
+  {
+    name: "Optical Memory and Neural Networks (Information Optics)",
+    submit_url: "https://publish.pleiadesonline.com/journal-detail/OMNN",
+    citescore_2024: 1.4,
+    coverage: "2008-2026",
+    publisher: "Pleiades Publishing",
+    issn: "1060-992X",
+    e_issn: "1934-7898",
+    open_access: false,
+    subject_areas: ["Electronic, Optical and Magnetic Materials", "Computer Science (all)", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "https://www.springer.com/journal/12005",
+  },
+  {
+    name: "Revista Colombiana de Computacion",
+    submit_url: "https://revistas.unab.edu.co/index.php/rcc/submission/wizard",
+    citescore_2024: 1.4,
+    coverage: "2019-2024",
+    publisher: "Universidad Autonoma de Bucaramanga",
+    issn: "1657-2831",
+    e_issn: "2539-2115",
+    open_access: true,
+    subject_areas: ["Computer Science (all)"],
+    subscription_cost_url: "https://revistas.unab.edu.co/index.php/rcc/about",
+  },
+  {
+    name: "International Journal on Magnetic Particle Imaging",
+    submit_url: "https://www.journal.iwmpi.org/index.php/iwmpi/about/submissions",
+    citescore_2024: 1.4,
+    coverage: "2019-2026",
+    publisher: "Infinite Science Publishing",
+    e_issn: "2365-9033",
+    open_access: false,
+    subject_areas: ["Electronic, Optical and Magnetic Materials", "Signal Processing", "Radiology, Nuclear Medicine and Imaging", "Computer Science Applications", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "http://www.journal.iwmpi.org",
+  },
+  {
+    name: "International Journal of Computer Aided Engineering and Technology",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.4,
+    coverage: "2008-2024",
+    publisher: "Inderscience",
+    issn: "1757-2657",
+    e_issn: "1757-2665",
+    open_access: false,
+    subject_areas: ["Software", "Engineering (all)", "Computer Science Applications"],
+    subscription_cost_url: "http://www.inderscience.com/jhome.php?jcode=ijcaet",
+  },
+  {
+    name: "International Journal of Advanced Intelligence Paradigms",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.4,
+    coverage: "2008-2025",
+    publisher: "Inderscience Publishers",
+    issn: "1755-0386",
+    e_issn: "1755-0394",
+    open_access: false,
+    subject_areas: ["Computer Science (all)", "Engineering (all)", "Applied Mathematics"],
+    subscription_cost_url: "http://www.inderscience.com/browse/index.php?journalID=272",
+  },
+  {
+    name: "Telfor Journal",
+    submit_url: "https://journal.telfor.rs/",
+    citescore_2024: 1.4,
+    coverage: "2016-2025",
+    publisher: "Telecommunications Society and Academic Mind",
+    issn: "1821-3251",
+    e_issn: "2334-9905",
+    open_access: true,
+    subject_areas: ["Computer Networks and Communications", "Signal Processing", "Software", "Media Technology", "Radiation"],
+    subscription_cost_url: "http://journal.telfor.rs",
+  },
+  {
+    name: "Journal of Payments Strategy and Systems",
+    submit_url: "https://henrystewartpublications.com/journal/journal-of-payments-strategy-systems/instructions-for-authors/",
+    citescore_2024: 1.3,
+    coverage: "2018-2026",
+    publisher: "Henry Stewart Publications",
+    issn: "1750-1806",
+    e_issn: "1750-1814",
+    open_access: false,
+    subject_areas: ["Management Information Systems", "Accounting", "Information Systems", "Information Systems and Management"],
+    subscription_cost_url: "http://www.henrystewart.com/payments_strategy_and_systems/index.html",
+  },
+  {
+    name: "Biomedical Instrumentation and Technology",
+    submit_url: "https://aami.org/publications/biomedical-instrumentation-technology",
+    citescore_2024: 1.3,
+    coverage: "1989-2026",
+    publisher: "Allen Press Inc.",
+    issn: "0899-8205",
+    e_issn: "1943-5967",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications", "Biomedical Engineering"],
+  },
+  {
+    name: "Performance Evaluation Review",
+    submit_url: "https://dl.acm.org/journal/per",
+    citescore_2024: 1.3,
+    coverage: "1980",
+    publisher: "Association for Computing Machinery",
+    issn: "0163-5999",
+    open_access: false,
+    subject_areas: ["Software", "Hardware and Architecture", "Computer Networks and Communications"],
+    subscription_cost_url: "http://portal.acm.org/toc.cfm?id=J618",
+  },
+  {
+    name: "International Journal of Internet Protocol Technology",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.3,
+    coverage: "2005-2026",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1743-8209",
+    e_issn: "1743-8217",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications"],
+  },
+  {
+    name: "WSEAS Transactions on Signal Processing",
+    submit_url: "https://wseas.com/journals/sp/",
+    citescore_2024: 1.3,
+    coverage: "2008-2014",
+    publisher: "World Scientific and Engineering Academy and Society",
+    issn: "1790-5052",
+    e_issn: "2224-3488",
+    open_access: false,
+    subject_areas: ["Engineering (miscellaneous)", "Electrical and Electronic Engineering", "Control and Systems Engineering", "Signal Processing"],
+  },
+  {
+    name: "Observational Studies",
+    submit_url: "https://www.pennpress.org/journals/observational-studies/",
+    citescore_2024: 1.3,
+    coverage: "2019-2026",
+    publisher: "University of Pennsylvania Press",
+    e_issn: "2767-3324",
+    open_access: true,
+    subject_areas: ["Modeling and Simulation", "Numerical Analysis", "Statistics and Probability", "Applied Mathematics", "Computer Science Applications"],
+    subscription_cost_url: "https://obs.pennpress.org/resources/open-access-statement/",
+  },
+  {
+    name: "Moshi Shibie yu Rengong Zhineng/Pattern Recognition and Artificial Intelligence",
+    submit_url: "http://manu35.magtech.com.cn/JournalX_prai/authorLogOn.action?mag_Id=1",
+    citescore_2024: 1.3,
+    coverage: "2001-2026",
+    publisher: "Science Press",
+    issn: "1003-6059",
+    open_access: false,
+    subject_areas: ["Software", "Artificial Intelligence", "Computer Vision and Pattern Recognition"],
+  },
+  {
+    name: "Problems of Information Transmission",
+    submit_url: "https://publish.pleiadesonline.com/",
+    citescore_2024: 1.3,
+    coverage: "1972-1991",
+    publisher: "Pleiades Publishing",
+    issn: "0032-9460",
+    e_issn: "1608-3253",
+    open_access: false,
+    subject_areas: ["Information Systems", "Computer Science Applications", "Computer Networks and Communications"],
+    subscription_cost_url: "https://www.springer.com/journal/11122",
+  },
+  {
+    name: "Information Display",
+    submit_url: "https://informationdisplay.org/",
+    citescore_2024: 1.3,
+    coverage: "1975-1977",
+    publisher: "John Wiley and Sons Inc",
+    issn: "0362-0972",
+    e_issn: "2637-496X",
+    open_access: false,
+    subject_areas: ["Electrical and Electronic Engineering", "Hardware and Architecture"],
+    subscription_cost_url: "https://onlinelibrary.wiley.com/journal/2637496X",
+  },
+  {
+    name: "Journal of Logistics, Informatics and Service Science",
+    submit_url: "https://www.aasmr.org/liss/",
+    citescore_2024: 1.3,
+    coverage: "2019-2026",
+    publisher: "Success Culture Press",
+    e_issn: "2409-2665",
+    open_access: false,
+    subject_areas: ["Management Information Systems", "Management of Technology and Innovation", "Computer Networks and Communications", "Information Systems", "Information Systems and Management"],
+  },
+  {
+    name: "Serbian Journal of Electrical Engineering",
+    submit_url: "https://sjee.ftn.kg.ac.rs/index.php/sjee/about/submissions",
+    citescore_2024: 1.3,
+    coverage: "2016-2026",
+    publisher: "University of Kragujevac Faculty of Technical Sciences in Cacak",
+    issn: "1451-4869",
+    e_issn: "2217-7183",
+    open_access: true,
+    subject_areas: ["Electrical and Electronic Engineering", "Control and Systems Engineering", "Mechanical Engineering", "Computer Networks and Communications", "Hardware and Architecture", "Energy Engineering and Power Technology"],
+    subscription_cost_url: "https://sjee.ftn.kg.ac.rs/index.php/sjee/Payment",
+  },
+  {
+    name: "Journal of Information and Communication Convergence Engineering",
+    submit_url: "http://jicce.org/?page_gubun=AUTHOR",
+    citescore_2024: 1.3,
+    coverage: "2008",
+    publisher: "Korea Institute of Information and Communication Engineering",
+    issn: "2234-8255",
+    e_issn: "2234-8883",
+    open_access: false,
+    subject_areas: ["Computer Networks and Communications", "Information Systems", "Media Technology", "Electrical and Electronic Engineering"],
+    subscription_cost_url: "http://jicce.org",
+  },
+  {
+    name: "ITE Transactions on Media Technology and Applications",
+    submit_url: "https://www.ite.or.jp/content/mta/",
+    citescore_2024: 1.3,
+    coverage: "2013-2026",
+    publisher: "Inst. of Image Information and Television Engineers",
+    e_issn: "2186-7364",
+    open_access: false,
+    subject_areas: ["Computer Graphics and Computer-Aided Design", "Signal Processing", "Media Technology"],
+  },
+  {
+    name: "El-Cezeri Journal of Science and Engineering",
+    submit_url: "https://dergipark.org.tr/en/pub/elcezeri",
+    citescore_2024: 1.2,
+    coverage: "2019-2026",
+    publisher: "TUBITAK",
+    e_issn: "2148-3736",
+    open_access: false,
+    subject_areas: ["Computer Science (all)", "Chemistry (all)", "Chemical Engineering (all)", "Engineering (all)", "Physics and Astronomy (all)"],
+    subscription_cost_url: "http://dergipark.gov.tr/ecjse",
+  },
+  {
+    name: "Ingenius",
+    submit_url: "https://ingenius.ups.edu.ec/index.php/ingenius/about/submissions",
+    citescore_2024: 1.2,
+    coverage: "2019-2025",
+    publisher: "Universidad Politecnica Salesiana",
+    issn: "1390-650X",
+    e_issn: "1390-860X",
+    open_access: true,
+    subject_areas: ["Computer Science (miscellaneous)", "Engineering (miscellaneous)", "Aerospace Engineering", "Automotive Engineering", "Biomedical Engineering", "Civil and Structural Engineering", "Computational Mechanics"],
+    subscription_cost_url: "https://ingenius.ups.edu.ec/index.php/ingenius/accesoabierto",
+  },
+  {
+    name: "Journal of Computer and Systems Sciences International",
+    submit_url: "https://publish.pleiadesonline.com/",
+    citescore_2024: 1.2,
+    coverage: "1993-2025",
+    publisher: "Pleiades Publishing",
+    issn: "1064-2307",
+    e_issn: "1555-6530",
+    open_access: false,
+    subject_areas: ["Software", "Control and Systems Engineering", "Theoretical Computer Science", "Information Systems", "Computer Vision and Pattern Recognition", "Computer Networks and Communications", "Applied Mathematics"],
+    subscription_cost_url: "http://www.springerlink.com/content/1064-2307",
+  },
+  {
+    name: "Complex Analysis and Operator Theory",
+    submit_url: "https://submission.nature.com/new-submission/11785/3",
+    citescore_2024: 1.2,
+    coverage: "2007-2026",
+    publisher: "Springer International Publishing",
+    issn: "1661-8254",
+    e_issn: "1661-8262",
+    open_access: false,
+    subject_areas: ["Applied Mathematics", "Computational Mathematics", "Computational Theory and Mathematics"],
+    subscription_cost_url: "https://www.springer.com/journal/11785",
+  },
+  {
+    name: "Control Engineering and Applied Informatics",
+    submit_url: "https://ceai.ugal.ro/",
+    citescore_2024: 1.2,
+    coverage: "2010-2025",
+    publisher: "Control Engineering and Applied Informatics Journal",
+    issn: "1454-8658",
+    open_access: false,
+    subject_areas: ["Computer Science (all)", "Electrical and Electronic Engineering"],
+  },
+  {
+    name: "ACM Communications in Computer Algebra",
+    submit_url: "https://mc.manuscriptcentral.com/cca",
+    citescore_2024: 1.1,
+    coverage: "2011-2021",
+    publisher: "Association for Computing Machinery",
+    issn: "1932-2232",
+    e_issn: "1932-2240",
+    open_access: false,
+    subject_areas: ["Computational Theory and Mathematics", "Computational Mathematics"],
+  },
+  {
+    name: "International Journal of Manufacturing Research",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 1.1,
+    coverage: "2006-2025",
+    publisher: "Inderscience Enterprises Ltd",
+    issn: "1750-0591",
+    e_issn: "1750-0605",
+    open_access: false,
+    subject_areas: ["Control and Systems Engineering", "Modeling and Simulation", "Computer Science Applications", "Industrial and Manufacturing Engineering"],
+    subscription_cost_url: "http://www.inderscience.com/browse/index.php?action=articles&journalID=198",
+  },
+  {
+    name: "Vestnik Sankt-Peterburgskogo Universiteta, Prikladnaya Matematika, Informatika, Protsessy Upravleniya",
+    submit_url: "https://www.mathnet.ru/php/journal.phtml?jrnid=vspui",
+    citescore_2024: 1.1,
+    coverage: "2017-2025",
+    publisher: "Saint Petersburg State University",
+    issn: "1811-9905",
+    e_issn: "2542-2251",
+    open_access: false,
+    subject_areas: ["Computer Science (all)", "Applied Mathematics", "Control and Optimization"],
+  },
+  {
+    name: "Informatsionno-Upravliaiushchie Sistemy",
+    submit_url: "https://i-us.ru/index.php/ius/about/submissions",
+    citescore_2024: 1.1,
+    coverage: "2018-2025",
+    publisher: "Saint Petersburg State University of Aerospace Instrumentation",
+    issn: "1684-8853",
+    e_issn: "2541-8610",
+    open_access: false,
+    subject_areas: ["Information Systems", "Computer Science Applications", "Control and Optimization", "Control and Systems Engineering"],
+    subscription_cost_url: "http://i-us.ru",
+  },
+  {
+    name: "Computer Science Journal of Moldova",
+    submit_url: "https://csjm.math.md/",
+    citescore_2024: 1.1,
+    coverage: "2019-2025",
+    publisher: "Institute of Mathematics and Computer Science of Moldova",
+    issn: "1561-4042",
+    open_access: true,
+    subject_areas: ["Software", "Modeling and Simulation", "Computer Science Applications", "Computer Networks and Communications", "Control and Optimization", "Computational Theory and Mathematics", "Computational Mathematics", "Artificial Intelligence"],
+    subscription_cost_url: "http://www.math.md/en/publications/csjm/",
+  },
+  {
+    name: "Applications of Modelling and Simulation",
+    submit_url: "https://arqiipubl.com/ojs/index.php/AMS_Journal/about/submissions",
+    citescore_2024: 1.1,
+    coverage: "2019-2026",
+    publisher: "ARQII Publication",
+    e_issn: "2600-8084",
+    open_access: false,
+    subject_areas: ["Artificial Intelligence", "Engineering (miscellaneous)", "Electrical and Electronic Engineering", "Mechanical Engineering"],
+    subscription_cost_url: "http://arqiipubl.com/ams",
+  },
+  {
+    name: "Differencialnie Uravnenia i Protsesy Upravlenia",
+    submit_url: "https://diffjournal.spbu.ru/EN/about.html",
+    citescore_2024: 0.9,
+    coverage: "2019-2025",
+    publisher: "Saint Petersburg State University",
+    e_issn: "1817-2172",
+    open_access: false,
+    subject_areas: ["Analysis", "Applied Mathematics", "Control and Optimization", "Computer Science Applications", "Information Systems", "Software"],
+  },
+  {
+    name: "Acta Cybernetica",
+    submit_url: "https://cyber.bibl.u-szeged.hu/index.php/actcybern/index",
+    citescore_2024: 0.9,
+    coverage: "1990-2025",
+    publisher: "University of Szeged, Institute of Informatics",
+    issn: "0324-721X",
+    open_access: false,
+    subject_areas: ["Theoretical Computer Science", "Information Systems and Management", "Management Science and Operations ResearchComputer Vision and Pattern RecognitionSoftwareComputer Science (miscellaneous)Electrical and Electronic Engineering"],
+  },
+  {
+    name: "International Journal of Information and Decision Sciences",
+    submit_url: "https://indersciencesubmissions.com",
+    citescore_2024: 0.9,
+    coverage: "2008-2025",
+    publisher: "Inderscience",
+    issn: "1756-7017",
+    e_issn: "1756-7025",
+    open_access: false,
+    subject_areas: ["Computer Science Applications", "Strategy and Management", "Information Systems and Management", "Management of Technology and Innovation"],
+    subscription_cost_url: "http://www.inderscience.com/browse/index.php?action=articles&journalID=306",
+  },
 ];
 
+const PAGE_SIZE = 20;
+let currentPage = 1;
+let filteredJournals = [];
+
+const CS_FILTERS = [
+  { label: 'All',        min: 0,   max: Infinity },
+  { label: '0.5 – 1.0', min: 0.5, max: 1.0 },
+  { label: '1.0 – 1.5', min: 1.0, max: 1.5 },
+  { label: '1.5 – 2.0', min: 1.5, max: Infinity },
+];
+let activeFilter = 0;
+
+function applyFilter() {
+  const { min, max } = CS_FILTERS[activeFilter];
+  filteredJournals = journals.filter(j => j.citescore_2024 >= min && j.citescore_2024 <= max);
+}
+
+function buildFilter() {
+  const bar = document.getElementById('filter-bar');
+  bar.innerHTML = '';
+
+  const label = document.createElement('span');
+  label.className = 'filter-label';
+  label.textContent = 'CiteScore';
+  bar.appendChild(label);
+
+  const select = document.createElement('select');
+  select.className = 'filter-select';
+  CS_FILTERS.forEach((f, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = f.label;
+    if (i === activeFilter) opt.selected = true;
+    select.appendChild(opt);
+  });
+  select.addEventListener('change', () => {
+    activeFilter = Number(select.value);
+    applyFilter();
+    buildPage(1);
+  });
+  bar.appendChild(select);
+}
+
 function csBadgeClass(cs) {
+  if (cs >= 2.0) return 'badge-cs20';
+  if (cs >= 1.5) return 'badge-cs15';
   if (cs >= 0.8) return 'badge-cs08';
   if (cs >= 0.6) return 'badge-cs06';
   return 'badge-cs05';
 }
 
-function buildAccordion() {
+function buildPage(page) {
+  currentPage = page;
   const list = document.getElementById('accordion');
-  document.getElementById('count').textContent = journals.length + ' journals';
+  list.innerHTML = '';
 
-  journals.forEach((j, i) => {
+  const totalPages = Math.ceil(filteredJournals.length / PAGE_SIZE);
+  const start = (page - 1) * PAGE_SIZE;
+  const end = Math.min(start + PAGE_SIZE, filteredJournals.length);
+  const pageJournals = filteredJournals.slice(start, end);
+
+  const label = filteredJournals.length === journals.length
+    ? `Showing ${start + 1}-${end} of ${journals.length} journals`
+    : `Showing ${start + 1}-${end} of ${filteredJournals.length} journals (filtered)`;
+  document.getElementById('count').textContent = label;
+
+  pageJournals.forEach((j, i) => {
     const li = document.createElement('li');
     li.className = 'accordion-item';
 
@@ -496,12 +2100,57 @@ function buildAccordion() {
     header.addEventListener('click', toggle);
     header.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
 
-    li.style.animationDelay = `${0.1 + i * 0.05}s`;
+    li.style.animationDelay = `${0.05 + i * 0.04}s`;
     list.appendChild(li);
   });
+
+  buildPagination(page, totalPages);
 }
 
-buildAccordion();
+function buildPagination(page, totalPages) {
+  const nav = document.getElementById('pagination');
+  nav.innerHTML = '';
+
+  function goTo(p) {
+    buildPage(p);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Prev arrow
+  const prev = document.createElement('button');
+  prev.className = 'pg-arrow';
+  prev.disabled = page === 1;
+  prev.setAttribute('aria-label', 'Previous page');
+  prev.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`;
+  prev.addEventListener('click', () => goTo(page - 1));
+  nav.appendChild(prev);
+
+  // Dots
+  const dotsEl = document.createElement('div');
+  dotsEl.className = 'dots';
+  for (let p = 1; p <= totalPages; p++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (p === page ? ' active' : '');
+    dot.setAttribute('aria-label', `Page ${p}`);
+    dot.addEventListener('click', () => { if (p !== page) goTo(p); });
+    dotsEl.appendChild(dot);
+  }
+  nav.appendChild(dotsEl);
+
+  // Next arrow
+  const next = document.createElement('button');
+  next.className = 'pg-arrow';
+  next.disabled = page === totalPages;
+  next.setAttribute('aria-label', 'Next page');
+  next.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+  next.addEventListener('click', () => goTo(page + 1));
+  nav.appendChild(next);
+}
+
+journals.sort((a, b) => b.citescore_2024 - a.citescore_2024);
+applyFilter();
+buildFilter();
+buildPage(1);
 </script>
 </body>
 </html>
